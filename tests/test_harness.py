@@ -57,3 +57,13 @@ def test_correctness_collapse_covers_all_dataset_values():
 
 def test_correctness_collapse_maps_to_three_values():
     assert set(CORRECTNESS_COLLAPSE.values()) == CORRECTNESS_VALUES
+
+
+def test_canonical_map_covers_all_correctness_collapse_keys():
+    """Every key in CORRECTNESS_COLLAPSE must be reachable via canonicalize_label."""
+    from harness import _CANONICAL_MAP, CORRECTNESS_COLLAPSE
+    for key in CORRECTNESS_COLLAPSE:
+        assert key.lower() in _CANONICAL_MAP, (
+            f"CORRECTNESS_COLLAPSE key '{key}' is missing from _CANONICAL_MAP — "
+            "update _CANONICAL_MAP to keep them in sync"
+        )
