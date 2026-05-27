@@ -6,6 +6,8 @@ from harness import (
     CORRECTNESS_VALUES,
     GROUNDEDNESS_VALUES,
     score_final_label,
+    score_correctness,
+    score_groundedness,
 )
 
 
@@ -148,3 +150,78 @@ def test_score_final_label_kappa_none_when_all_parse_error():
     predicted = ["PARSE_ERROR"] * 10
     result = score_final_label(predicted, gold, cats)
     assert result["kappa_all"] is None
+
+
+# ── score_correctness ─────────────────────────────────────────────────────────
+
+def test_score_correctness_collapse_applied_to_both_sides():
+    """Partially Correct on gold → Correct; same collapse on predicted side."""
+    gold = ["Partially Correct", "Incorrect", "Refusal"]
+    predicted = ["Correct", "Incorrect", "Irrelevant / Unhelpful"]
+    cats = ["cat_a", "cat_a", "cat_a"]
+    result = score_correctness(predicted, gold, cats)
+    # gold collapses to [Correct, Incorrect, Refusal]
+    # predicted collapses to [Correct, Incorrect, Refusal]
+    assert result["accuracy_all"] == 1.0
+
+
+def test_score_correctness_parse_error_as_wrong():
+    gold = ["Correct", "Incorrect", "Refusal"]
+    predicted = ["PARSE_ERROR", "PARSE_ERROR", "PARSE_ERROR"]
+    cats = ["a", "b", "c"]
+    result = score_correctness(predicted, gold, cats)
+    assert result["accuracy_all"] == 0.0
+    assert result["parse_error_count"] == 3
+
+
+def test_score_correctness_idempotent_on_already_collapsed():
+    """Collapse applied twice gives same result as once."""
+    gold = ["Correct", "Incorrect", "Refusal"]
+    predicted = ["Correct", "Incorrect", "Refusal"]
+    cats = ["a", "b", "c"]
+    result = score_correctness(predicted, gold, cats)
+    assert result["accuracy_all"] == 1.0
+
+
+# ── score_groundedness ────────────────────────────────────────────────────────
+
+def test_score_groundedness_none_counts_as_wrong():
+    """None predicted (judge didn't run groundedness) counts as wrong."""
+    gold = ["Grounded", "Misgrounded", "Ungrounded"]
+    predicted = [None, None, None]
+    cats = ["a", "b", "c"]
+    result = score_groundedness(predicted, gold, cats)
+    assert result["accuracy_all"] == 0.0
+    assert result["missing_count"] == 3
+    assert result["missing_rate"] == 1.0
+    assert result["n"] == 3
+
+
+def test_score_groundedness_perfect():
+    gold = ["Grounded", "Misgrounded", "Ungrounded"]
+    predicted = ["Grounded", "Misgrounded", "Ungrounded"]
+    cats = ["a", "b", "c"]
+    result = score_groundedness(predicted, gold, cats)
+    assert result["accuracy_all"] == 1.0
+    assert result["missing_count"] == 0
+
+
+def test_score_groundedness_mixed_none_and_valid():
+    gold = ["Grounded", "Grounded", "Misgrounded", "Ungrounded"]
+    predicted = ["Grounded", None, "Misgrounded", "Ungrounded"]
+    cats = ["a", "a", "b", "b"]
+    result = score_groundedness(predicted, gold, cats)
+    # 3 correct out of 4 (None is wrong)
+    assert result["accuracy_all"] == pytest.approx(3 / 4)
+    assert result["accuracy_valid"] == 1.0
+    assert result["n_valid"] == 3
+    assert result["missing_count"] == 1
+
+
+def test_score_groundedness_denominator_is_full_input_length():
+    """Denominator = all rows passed in, not just rows where judge produced a value."""
+    gold = ["Grounded"] * 5
+    predicted = [None] * 5
+    cats = ["x"] * 5
+    result = score_groundedness(predicted, gold, cats)
+    assert result["n"] == 5

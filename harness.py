@@ -134,3 +134,103 @@ def score_final_label(predicted: list, gold: list, categories: list) -> dict:
         "n_valid": n_valid,
         "per_category": per_category,
     }
+
+
+def score_correctness(predicted: list, gold: list, categories: list) -> dict:
+    """Score Correctness sub-label predictions. CORRECTNESS_COLLAPSE applied to both sides."""
+    n = len(gold)
+    assert len(predicted) == n == len(categories)
+    if n == 0:
+        raise ValueError("score_correctness requires at least one row")
+
+    def _collapse(s):
+        if s == "PARSE_ERROR":
+            return "PARSE_ERROR"
+        c = canonicalize_label(s)
+        return c if c in CORRECTNESS_VALUES else "PARSE_ERROR"
+
+    pred_canon = [_collapse(p) for p in predicted]
+    gold_canon = [_collapse(g) for g in gold]
+
+    parse_errors = sum(p == "PARSE_ERROR" for p in pred_canon)
+    valid_indices = [i for i, p in enumerate(pred_canon) if p != "PARSE_ERROR"]
+    n_valid = len(valid_indices)
+
+    accuracy_all = sum(p == g for p, g in zip(pred_canon, gold_canon)) / n
+    kappa_all = _safe_kappa(pred_canon, gold_canon)
+
+    if n_valid == 0:
+        accuracy_valid, kappa_valid = None, None
+    else:
+        pv = [pred_canon[i] for i in valid_indices]
+        gv = [gold_canon[i] for i in valid_indices]
+        accuracy_valid = sum(p == g for p, g in zip(pv, gv)) / n_valid
+        kappa_valid = _safe_kappa(pv, gv)
+
+    per_category = _per_category_scores(pred_canon, gold_canon, categories)
+
+    return {
+        "accuracy_all": accuracy_all,
+        "kappa_all": kappa_all,
+        "accuracy_valid": accuracy_valid,
+        "kappa_valid": kappa_valid,
+        "parse_error_count": parse_errors,
+        "parse_error_rate": parse_errors / n,
+        "n": n,
+        "n_valid": n_valid,
+        "per_category": per_category,
+    }
+
+
+def score_groundedness(predicted: list, gold: list, categories: list) -> dict:
+    """Score Groundedness sub-label predictions over the 208 gold-correct rows.
+
+    predicted: one entry per gold-correct row; None if judge didn't run groundedness
+    gold: groundedness gold values for those same rows (non-empty strings)
+    categories: category for each row
+
+    None predicted counts as wrong (missing = wrong), denominator = len(gold).
+    Reports groundedness_all (missing=wrong) and groundedness_valid (judge ran) separately.
+    """
+    n = len(gold)
+    assert len(predicted) == n == len(categories)
+    if n == 0:
+        raise ValueError("score_groundedness requires at least one row")
+
+    def _clean(s):
+        if s is None or s == "PARSE_ERROR":
+            return "PARSE_ERROR"
+        c = canonicalize_label(s)
+        return c if c in GROUNDEDNESS_VALUES else "PARSE_ERROR"
+
+    pred_canon = [_clean(p) for p in predicted]
+    gold_canon = [canonicalize_label(g) for g in gold]
+
+    missing = sum(p == "PARSE_ERROR" for p in pred_canon)
+    valid_indices = [i for i, p in enumerate(pred_canon) if p != "PARSE_ERROR"]
+    n_valid = len(valid_indices)
+
+    accuracy_all = sum(p == g for p, g in zip(pred_canon, gold_canon)) / n
+    kappa_all = _safe_kappa(pred_canon, gold_canon)
+
+    if n_valid == 0:
+        accuracy_valid, kappa_valid = None, None
+    else:
+        pv = [pred_canon[i] for i in valid_indices]
+        gv = [gold_canon[i] for i in valid_indices]
+        accuracy_valid = sum(p == g for p, g in zip(pv, gv)) / n_valid
+        kappa_valid = _safe_kappa(pv, gv)
+
+    per_category = _per_category_scores(pred_canon, gold_canon, categories)
+
+    return {
+        "accuracy_all": accuracy_all,
+        "kappa_all": kappa_all,
+        "accuracy_valid": accuracy_valid,
+        "kappa_valid": kappa_valid,
+        "missing_count": missing,
+        "missing_rate": missing / n,
+        "n": n,
+        "n_valid": n_valid,
+        "per_category": per_category,
+    }
