@@ -83,3 +83,16 @@ def test_call_api_unknown_provider_raises():
     from judges import _call_api
     with pytest.raises(ValueError, match="Unknown provider"):
         _call_api("prompt", None, "model", "anthropic")
+
+
+# ── judge_rubric ──────────────────────────────────────────────────────────────
+
+from judges import judge_rubric
+
+
+def test_judge_rubric_returns_label():
+    client = _make_mock_openai_client('{"label": "Incomplete"}')
+    result = judge_rubric("What is X?", "X is Y.", client, "gpt-test", "openai")
+    assert result["label"] == "Incomplete"
+    assert result["parse_ok"] is True
+    assert "raw_output" in result

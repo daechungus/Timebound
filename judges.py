@@ -93,3 +93,16 @@ def judge_naive(question: str, response: str, client, model: str, provider: str)
     raw = _call_api(prompt, client, model, provider)
     label, parse_ok = _parse_label(raw, "label", FINAL_LABEL_VALUES)
     return {"raw_output": raw, "label": label, "parse_ok": parse_ok}
+
+
+# ── Rubric judge ──────────────────────────────────────────────────────────────
+
+_RUBRIC_PROMPT = _read_prompt("prompts/rubric.txt")
+
+
+def judge_rubric(question: str, response: str, client, model: str, provider: str) -> dict:
+    """Rubric-augmented single-call judge: predict final Label with paper definitions."""
+    prompt = _RUBRIC_PROMPT.format(question=question, response=response)
+    raw = _call_api(prompt, client, model, provider)
+    label, parse_ok = _parse_label(raw, "label", FINAL_LABEL_VALUES)
+    return {"raw_output": raw, "label": label, "parse_ok": parse_ok}
