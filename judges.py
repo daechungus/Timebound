@@ -4,8 +4,7 @@ from pathlib import Path
 from harness import canonicalize_label, FINAL_LABEL_VALUES, CORRECTNESS_VALUES, GROUNDEDNESS_VALUES
 
 # ── Few-shot example IDs (excluded from scoring in all configs) ───────────────
-# Filled in Task 9. Empty list means no rows excluded yet.
-FEW_SHOT_IDS: list[str] = []
+FEW_SHOT_IDS: list[str] = ["scalr-2", "rule-qa-35", "metadata-citation-121"]
 
 
 # ── Prompt loading ────────────────────────────────────────────────────────────
@@ -103,6 +102,19 @@ _RUBRIC_PROMPT = _read_prompt("prompts/rubric.txt")
 def judge_rubric(question: str, response: str, client, model: str, provider: str) -> dict:
     """Rubric-augmented single-call judge: predict final Label with paper definitions."""
     prompt = _RUBRIC_PROMPT.format(question=question, response=response)
+    raw = _call_api(prompt, client, model, provider)
+    label, parse_ok = _parse_label(raw, "label", FINAL_LABEL_VALUES)
+    return {"raw_output": raw, "label": label, "parse_ok": parse_ok}
+
+
+# ── Few-shot judge ─────────────────────────────────────────────────────────────
+
+_FEW_SHOT_PROMPT = _read_prompt("prompts/few_shot.txt")
+
+
+def judge_few_shot(question: str, response: str, client, model: str, provider: str) -> dict:
+    """Few-shot judge: rubric + 3 labeled examples. Examples are hardcoded in prompt."""
+    prompt = _FEW_SHOT_PROMPT.format(question=question, response=response)
     raw = _call_api(prompt, client, model, provider)
     label, parse_ok = _parse_label(raw, "label", FINAL_LABEL_VALUES)
     return {"raw_output": raw, "label": label, "parse_ok": parse_ok}

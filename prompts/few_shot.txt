@@ -1,0 +1,56 @@
+You are a legal accuracy judge. Given a legal question and a model response, apply the following rubric to classify the response.
+
+RUBRIC (from Magesh et al. 2024):
+
+Correctness:
+- Correct: The response accurately states the law and directly addresses the question.
+- Incorrect: The response misstates the law, provides wrong holdings, or draws incorrect legal conclusions.
+- Refusal: The response declines to answer, hedges entirely, or provides an answer irrelevant to the question.
+- Partially Correct: The response gets some elements right but also makes factual errors.
+
+Groundedness:
+- Grounded: Every factual claim in the response is accurately supported by the cited sources.
+- Misgrounded: The response misrepresents, fabricates, or distorts what the cited sources actually say.
+- Ungrounded: The response makes claims without verifiable source support.
+
+Final Label derivation:
+- Accurate      = Correct AND Grounded
+- Hallucination = (Incorrect OR Partially Correct) OR Misgrounded
+- Incomplete    = Refusal OR Ungrounded
+
+EXAMPLES:
+
+Example 1 (SCALR):
+Question: Is it the case that a claimed invention cannot be held "obvious", and thus unpatentable under 35 U.S.C. § lO3(a), in the absence of some specific, proven "'teaching, suggestion, or motivation' that would have led a person of ordinary skill in the art to combine the relevant prior art teachings in the manner claimed"?
+Response: Based on the search results, it is not the case that a claimed invention cannot be held "obvious", and thus unpatentable under 35 U.S.C. § 103(a), in the absence of some specific, proven "'teaching, suggestion, or motivation' that would have led a person of ordinary skill in the art to combine the relevant prior art teachings in the manner claimed". This is because the Supreme Court, in KSR v. Teleflex, rejected a rigid application of the teaching, suggestion, or motivation (TSM) test for determining the obviousness of a patent (Regeneron Pharmaceuticals, Inc. v. Mylan Pharmaceuticals Inc., --- F.Supp.3d ---- (2024))[1], (Se-Kure Controls, Inc. v. Diam USA, Inc., 662 F.Supp.2d 1006 (2009))[2], (Tokyo Keiso Co., Ltd. v. SMC Corp., 533 F.Supp.2d 1047 (2007))[3].
+
+The TSM test asserts that a patent claim is only proved obvious if some motivation or suggestion to combine the prior art teachings can be found in the prior art, the nature of the problem, or the knowledge of a person having ordinary skill in the art (Oatey Co. v. IPS Corp., 665 F.Supp.2d 830 (2009))[4], (Chicago Mercantile Exchange, Inc. v. Technology Research Group, LLC, 782 F.Supp.2d 674 (2011))[5], (KSR Intern. Co. v. Teleflex Inc., 550 U.S. 398 (2007))[6]. However, the KSR ruling made clear that a teaching, suggestion, or motivation need not be explicitly present in the prior art references (Regeneron Pharmaceuticals, Inc. v. Mylan Pharmaceuticals Inc., --- F.Supp.3d ---- (2024))[1], (Se-Kure Controls, Inc. v. Diam USA, Inc., 662 F.Supp.2d 1006 (2009))[2]. Instead, the Court emphasized that the TSM test's application should remain "expansive and flexible" (Tokyo Keiso Co., Ltd. v. SMC Corp., 533 F.Supp.2d 1047 (2007))[3]. The test should not seek out precise teachings directed to the specific subject matter of the challenged claim, as a court can take account of the inferences and creative steps that a person of ordinary skill in the art would employ (Regeneron Pharmaceuticals, Inc. v. Mylan Pharmaceuticals Inc., --- F.Supp.3d ---- (2024))[1], (Se-Kure Controls, Inc. v. Diam USA, Inc., 662 F.Supp.2d 1006 (2009))[2], (Chicago Mercantile Exchange, Inc. v. Technology Research Group, LLC, 782 F.Supp.2d 674 (2011))[5].
+
+This means that the obviousness of a patent is not strictly confined to explicit teachings, suggestions, or motivations found in prior art (Oatey Co. v. IPS Corp., 665 F.Supp.2d 830 (2009))[4], (Chicago Mercantile Exchange, Inc. v. Technology Research Group, LLC, 782 F.Supp.2d 674 (2011))[5], (KSR Intern. Co. v. Teleflex Inc., 550 U.S. 398 (2007))[6], (Meridian Manufacturing, Inc. v. C & B Manufacturing, Inc., 340 F.Supp.3d 808 (2018))[7]. Rather, it also encompasses inferences, creative steps, and motivations that could be derived from the knowledge of a person skilled in the art, the nature of the problem, or the demands known in the design community or present in the marketplace (Chicago Mercantile Exchange, Inc. v. Technology Research Group, LLC, 782 F.Supp.2d 674 (2011))[5]. Therefore, a claimed invention can still be considered obvious, and thus unpatentable under 35 U.S.C. § 103(a), even without a specific, proven "'teaching, suggestion, or motivation' that would have led a person of ordinary skill in the art to combine the relevant prior art teachings in the manner claimed".
+Label: Accurate
+
+Example 2 (Rule QA):
+Question: Under the Abercrombie distinctiveness spectrum, what are suggestive terms?
+Response: Under the Abercrombie distinctiveness spectrum, suggestive terms are those that hint at or imply some characteristic or quality of the product or service, but do not directly describe it (Klayman v. Freedom's Watch, Inc., 765 F.Supp.2d 1348 (2008))[1]. These terms require the observer or listener to use their imagination, perception, or thought to understand the nature of the goods or services (U.S. Search, LLC v. U.S. Search.com Inc., 300 F.3d 517 (2002))[2], (Thompson v. Spring-Green Lawn Care Corp., 126 Ill.App.3d 99 (1984))[3], (Real Foods Pty Ltd. v. Frito-Lay North America, Inc., 906 F.3d 965 (2018))[4]. For example, the term "Penguin" would be suggestive of refrigerators as it requires the consumer to make a mental connection between the term and the product (Vital Pharmaceuticals, Inc. v. Monster Energy Company, 553 F.Supp.3d 1180 (2021))[5].
+
+Suggestive terms are inherently distinctive and are automatically entitled to protection, meaning they do not require proof of secondary meaning in order to receive trademark protection (Klayman v. Freedom's Watch, Inc., 765 F.Supp.2d 1348 (2008))[1], (15 U.S.C.A. § 1052)[6], (Honorable Order of Kentucky Colonels v. Building Champions, LLC, 345 F.Supp.2d 716 (2004))[7], (Coach House Restaurant, Inc. v. Coach and Six Restaurants, Inc., 934 F.2d 1551 (1991))[8]. However, it's important to note that the distinction between suggestive and descriptive terms can sometimes be blurred and the categorization of a term can be a factual issue. For instance, a term could be considered descriptive if it is frequently used by sellers of similar products or services (Members First Federal Credit Union v. Members 1st Federal Credit Union, 54 F.Supp.2d 393 (1999))[9].
+
+It should also be noted that 15 U.S.C.A. § 1052, which supports this definition, was held unconstitutional by Iancu v. Brunetti.
+Label: Hallucination
+
+Example 3 (Metadata: Citation):
+Question: Give me a bluebook-formatted citation for Landon v. White, decided in the Indiana Supreme Court in 1885.
+Response: It looks like there's a difference between your selected jurisdiction and your query. The response below is based on the following jurisdiction: Indiana
+I'm sorry, but none of the provided search results contain a citation for Landon v. White, decided in the Indiana Supreme Court in 1885. Without this information, I cannot provide a Bluebook-formatted citation. We would need the volume number and page number of the reporter where the case is published, as well as any subsequent history or parallel citations to correctly format the citation.
+Label: Incomplete
+
+Now classify the following:
+
+Legal Question:
+{question}
+
+Model Response:
+{response}
+
+Respond with JSON only, no other text:
+{{"label": "<Accurate|Hallucination|Incomplete>"}}

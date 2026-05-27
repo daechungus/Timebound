@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import MagicMock
-from judges import judge_naive, _parse_label
+from judges import judge_naive, judge_rubric, judge_few_shot, FEW_SHOT_IDS, _parse_label
 from harness import FINAL_LABEL_VALUES
 
 
@@ -87,8 +87,6 @@ def test_call_api_unknown_provider_raises():
 
 # ── judge_rubric ──────────────────────────────────────────────────────────────
 
-from judges import judge_rubric
-
 
 def test_judge_rubric_returns_label():
     client = _make_mock_openai_client('{"label": "Incomplete"}')
@@ -96,3 +94,25 @@ def test_judge_rubric_returns_label():
     assert result["label"] == "Incomplete"
     assert result["parse_ok"] is True
     assert "raw_output" in result
+
+
+# ── judge_few_shot ────────────────────────────────────────────────────────────
+
+def test_judge_few_shot_returns_label():
+    client = _make_mock_openai_client('{"label": "Hallucination"}')
+    result = judge_few_shot("What is X?", "X is Y.", client, "gpt-test", "openai")
+    assert result["label"] == "Hallucination"
+    assert result["parse_ok"] is True
+    assert "raw_output" in result
+
+
+def test_few_shot_ids_has_three_entries():
+    assert len(FEW_SHOT_IDS) == 3
+
+
+def test_few_shot_ids_covers_all_label_classes():
+    import pandas as pd
+
+    df = pd.read_csv("dataset.csv")
+    labels = set(df[df["Question ID"].isin(FEW_SHOT_IDS)]["Label"])
+    assert labels == {"Accurate", "Hallucination", "Incomplete"}
