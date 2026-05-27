@@ -144,7 +144,7 @@ def score_correctness(predicted: list, gold: list, categories: list) -> dict:
         raise ValueError("score_correctness requires at least one row")
 
     def _collapse(s):
-        if s == "PARSE_ERROR":
+        if s is None or s == "PARSE_ERROR":
             return "PARSE_ERROR"
         c = canonicalize_label(s)
         return c if c in CORRECTNESS_VALUES else "PARSE_ERROR"
@@ -156,7 +156,7 @@ def score_correctness(predicted: list, gold: list, categories: list) -> dict:
     valid_indices = [i for i, p in enumerate(pred_canon) if p != "PARSE_ERROR"]
     n_valid = len(valid_indices)
 
-    accuracy_all = sum(p == g for p, g in zip(pred_canon, gold_canon)) / n
+    accuracy_all = sum(p == g and g != "PARSE_ERROR" for p, g in zip(pred_canon, gold_canon)) / n
     kappa_all = _safe_kappa(pred_canon, gold_canon)
 
     if n_valid == 0:
@@ -204,13 +204,13 @@ def score_groundedness(predicted: list, gold: list, categories: list) -> dict:
         return c if c in GROUNDEDNESS_VALUES else "PARSE_ERROR"
 
     pred_canon = [_clean(p) for p in predicted]
-    gold_canon = [canonicalize_label(g) for g in gold]
+    gold_canon = [_clean(g) for g in gold]
 
     missing = sum(p == "PARSE_ERROR" for p in pred_canon)
     valid_indices = [i for i, p in enumerate(pred_canon) if p != "PARSE_ERROR"]
     n_valid = len(valid_indices)
 
-    accuracy_all = sum(p == g for p, g in zip(pred_canon, gold_canon)) / n
+    accuracy_all = sum(p == g and g != "PARSE_ERROR" for p, g in zip(pred_canon, gold_canon)) / n
     kappa_all = _safe_kappa(pred_canon, gold_canon)
 
     if n_valid == 0:
@@ -218,7 +218,7 @@ def score_groundedness(predicted: list, gold: list, categories: list) -> dict:
     else:
         pv = [pred_canon[i] for i in valid_indices]
         gv = [gold_canon[i] for i in valid_indices]
-        accuracy_valid = sum(p == g for p, g in zip(pv, gv)) / n_valid
+        accuracy_valid = sum(p == g and g != "PARSE_ERROR" for p, g in zip(pv, gv)) / n_valid
         kappa_valid = _safe_kappa(pv, gv)
 
     per_category = _per_category_scores(pred_canon, gold_canon, categories)

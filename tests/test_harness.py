@@ -225,3 +225,15 @@ def test_score_groundedness_denominator_is_full_input_length():
     cats = ["x"] * 5
     result = score_groundedness(predicted, gold, cats)
     assert result["n"] == 5
+
+
+def test_score_correctness_none_gold_does_not_phantom_match():
+    """None gold should not phantom-match a None/PARSE_ERROR prediction."""
+    result = score_correctness([None], [None], ["a"])
+    assert result["accuracy_all"] == 0.0  # PARSE_ERROR != any real label
+
+
+def test_score_groundedness_none_gold_does_not_phantom_match():
+    """None gold should not phantom-match a None prediction."""
+    result = score_groundedness([None], [None], ["a"])
+    assert result["accuracy_all"] == 0.0
