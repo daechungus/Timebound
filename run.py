@@ -1,4 +1,4 @@
-"""Orchestrate all judge configs x model backbones x 397 dataset rows.
+"""Orchestrate all judge configs x model backbones x dataset rows.
 
 Usage:
     python run.py                  # full run
@@ -48,6 +48,19 @@ def save_cache(cache: dict, path: Path):
         json.dump(cache, f, indent=2)
 
 
+def _cache_key(row: dict) -> str:
+    """Build a stable per-row cache key.
+
+    In this dataset, Question ID appears once per source model, so cache keys
+    include Model when present to avoid collisions.
+    """
+    qid = str(row["Question ID"])
+    model = row.get("Model")
+    if model is None or pd.isna(model):
+        return qid
+    return f"{qid}::{model}"
+
+
 def run(configs, models, df, pilot_n=None):
     rows = df.to_dict("records")
     if pilot_n:
@@ -59,12 +72,12 @@ def run(configs, models, df, pilot_n=None):
             cache_path = Path(f"results/{config_name}_{provider}.json")
             cache = load_cache(cache_path)
 
-            done = sum(1 for r in rows if r["Question ID"] in cache)
+            done = sum(1 for r in rows if _cache_key(r) in cache)
             print(f"\n[{config_name}/{provider}] {done}/{len(rows)} already cached")
 
             for row in rows:
-                qid = row["Question ID"]
-                if qid in cache:
+                row_key = _cache_key(row)
+                if row_key in cache:
                     continue
                 try:
                     result = judge_fn(row["Question"], row["Response"], client, model_id, provider)
@@ -75,9 +88,9 @@ def run(configs, models, df, pilot_n=None):
                         "raw_output": f"API_ERROR: {e}",
                         "error": str(e),
                     }
-                cache[qid] = result
+                cache[row_key] = result
                 save_cache(cache, cache_path)
-                print(f"  {qid} -> {result['label']}", flush=True)
+                print(f"  {row_key} -> {result['label']}", flush=True)
 
 
 def main():
@@ -93,7 +106,9 @@ def main():
     # Load dataset, exclude few-shot examples
     df = pd.read_csv("dataset.csv")
     df = df[~df["Question ID"].isin(FEW_SHOT_IDS)].reset_index(drop=True)
-    assert len(df) == 397, f"Expected 397 rows after exclusion, got {len(df)}"
+    # Current dataset has 400 rows with 4 rows per Question ID; removing three
+    # few-shot IDs excludes 12 rows and leaves 388 for evaluation.
+    assert len(df) == 388, f"Expected 388 rows after exclusion, got {len(df)}"
 
     # API clients
     openai_key = os.environ.get("OPENAI_API_KEY")
