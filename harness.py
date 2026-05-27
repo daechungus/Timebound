@@ -245,6 +245,7 @@ def self_test(dataset_path: str = "dataset.csv"):
     import pandas as pd
 
     df = pd.read_csv(dataset_path)
+    assert len(df) == 400, f"Expected 400 rows in dataset, got {len(df)}"
 
     # 1. Gold = gold → accuracy 1.0, κ 1.0 for all three scoring tasks
     final_gold = list(df["Label"])
@@ -261,7 +262,7 @@ def self_test(dataset_path: str = "dataset.csv"):
     collapsed_correct = df["Correctness"].apply(
         lambda c: CORRECTNESS_COLLAPSE.get(c, "PARSE_ERROR") == "Correct"
     )
-    groundedness_nonempty = df["Groundedness"].apply(lambda g: str(g) not in ("", "nan"))
+    groundedness_nonempty = df["Groundedness"].apply(lambda g: pd.notna(g) and g != "")
     assert (collapsed_correct == groundedness_nonempty).all(), (
         "gold-correct rows and groundedness-non-empty rows are not the same set — "
         "check dataset assumptions"
