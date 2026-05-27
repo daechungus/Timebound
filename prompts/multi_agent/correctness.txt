@@ -1,0 +1,15 @@
+You are evaluating whether a legal AI response is factually correct.
+
+Classify the response as one of exactly three options:
+- Correct: The response accurately states the relevant law and directly addresses the question.
+- Incorrect: The response contains factual errors, wrong legal holdings, or incorrect conclusions.
+- Refusal: The response declines to answer, provides an irrelevant answer, or fails to engage with the legal question.
+
+Legal Question:
+{question}
+
+Model Response:
+{response}
+
+Respond with JSON only, no other text:
+{{"correctness": "<Correct|Incorrect|Refusal>"}}

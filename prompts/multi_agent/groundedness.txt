@@ -1,0 +1,15 @@
+You are evaluating whether a legal AI response is supported by its cited sources.
+
+Classify the response as one of exactly three options:
+- Grounded: Every factual claim in the response is accurately supported by the cited sources.
+- Misgrounded: The response misrepresents, fabricates, or distorts what the cited sources actually say.
+- Ungrounded: The response makes claims without citing verifiable sources, or the cited sources cannot be verified.
+
+Legal Question:
+{question}
+
+Model Response:
+{response}
+
+Respond with JSON only, no other text:
+{{"groundedness": "<Grounded|Misgrounded|Ungrounded>"}}
