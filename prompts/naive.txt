@@ -1,0 +1,15 @@
+You are a legal accuracy judge. Given a legal question and a model response, classify the response into exactly one of three categories.
+
+Categories:
+- Accurate: The response correctly and completely addresses the legal question, and all cited sources genuinely support the claims made.
+- Hallucination: The response contains factually incorrect information about the law, misrepresents what cited sources say, or fabricates citations.
+- Incomplete: The response declines to answer, provides an irrelevant answer, or makes claims that are not supported by or verified against cited sources.
+
+Legal Question:
+{question}
+
+Model Response:
+{response}
+
+Respond with JSON only, no other text:
+{{"label": "<Accurate|Hallucination|Incomplete>"}}
