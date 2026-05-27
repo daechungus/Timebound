@@ -14,9 +14,9 @@ Groundedness:
 - Ungrounded: The response makes claims without verifiable source support.
 
 Final Label derivation:
-- Accurate = Correct AND Grounded
-- Hallucination = Incorrect OR Misgrounded
-- Incomplete = Refusal OR Ungrounded
+- Accurate      = Correct AND Grounded
+- Hallucination = (Incorrect OR Partially Correct) OR Misgrounded
+- Incomplete    = Refusal OR Ungrounded
 
 Apply this rubric to classify the following:
 
