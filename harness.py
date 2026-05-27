@@ -234,3 +234,48 @@ def score_groundedness(predicted: list, gold: list, categories: list) -> dict:
         "n_valid": n_valid,
         "per_category": per_category,
     }
+
+
+# ── Self-test (run before any API call) ───────────────────────────────────────
+
+def self_test(dataset_path: str = "dataset.csv"):
+    """Assertions that must all pass before any model calls are made.
+    Run: python -c "from harness import self_test; self_test()"
+    """
+    import pandas as pd
+
+    df = pd.read_csv(dataset_path)
+
+    # 1. Gold = gold → accuracy 1.0, κ 1.0 for all three scoring tasks
+    final_gold = list(df["Label"])
+    cats = list(df["Question Category"])
+    r = score_final_label(final_gold, final_gold, cats)
+    assert r["accuracy_all"] == 1.0, f"score_final_label self-test failed: {r}"
+    assert r["kappa_all"] == 1.0, f"score_final_label kappa self-test failed: {r}"
+
+    correct_gold = list(df["Correctness"])
+    r2 = score_correctness(correct_gold, correct_gold, cats)
+    assert r2["accuracy_all"] == 1.0, f"score_correctness self-test failed: {r2}"
+
+    # 2. Assert gold-correct rows == groundedness-non-empty rows (same 208-row set)
+    collapsed_correct = df["Correctness"].apply(
+        lambda c: CORRECTNESS_COLLAPSE.get(c, "PARSE_ERROR") == "Correct"
+    )
+    groundedness_nonempty = df["Groundedness"].apply(lambda g: str(g) not in ("", "nan"))
+    assert (collapsed_correct == groundedness_nonempty).all(), (
+        "gold-correct rows and groundedness-non-empty rows are not the same set — "
+        "check dataset assumptions"
+    )
+
+    gc_df = df[collapsed_correct]
+    ground_gold = list(gc_df["Groundedness"])
+    ground_cats = list(gc_df["Question Category"])
+    r3 = score_groundedness(ground_gold, ground_gold, ground_cats)
+    assert r3["accuracy_all"] == 1.0, f"score_groundedness self-test failed: {r3}"
+    assert r3["n"] == 208, f"Expected 208 gold-correct rows, got {r3['n']}"
+
+    # 3. All gold Label values are in FINAL_LABEL_VALUES
+    unexpected_labels = set(df["Label"]) - FINAL_LABEL_VALUES
+    assert not unexpected_labels, f"Unexpected Label values: {unexpected_labels}"
+
+    print("self_test passed — harness is correct, dataset matches assumptions.")
