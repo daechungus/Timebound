@@ -55,7 +55,7 @@ def _safe_kappa(predicted: list, gold: list) -> Optional[float]:
     """Returns Cohen's κ, or None if undefined (e.g. single gold class)."""
     if len(predicted) < 2:
         return None
-    if len(set(gold)) < 2:
+    if len(set(gold)) < 2 or len(set(predicted)) < 2:
         return None
     try:
         return cohen_kappa_score(predicted, gold)
@@ -92,6 +92,8 @@ def score_final_label(predicted: list, gold: list, categories: list) -> dict:
     """
     n = len(gold)
     assert len(predicted) == n == len(categories)
+    if n == 0:
+        raise ValueError("score_final_label requires at least one row")
 
     pred_canon = []
     for p in predicted:

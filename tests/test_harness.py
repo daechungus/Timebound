@@ -5,6 +5,7 @@ from harness import (
     FINAL_LABEL_VALUES,
     CORRECTNESS_VALUES,
     GROUNDEDNESS_VALUES,
+    score_final_label,
 )
 
 
@@ -68,8 +69,6 @@ def test_canonical_map_covers_all_correctness_collapse_keys():
             "update _CANONICAL_MAP to keep them in sync"
         )
 
-
-from harness import score_final_label
 
 
 # ── score_final_label ─────────────────────────────────────────────────────────
@@ -141,3 +140,11 @@ def test_score_final_label_per_category_normal():
     result = score_final_label(predicted, gold, cats)
     assert result["per_category"]["cat_a"]["accuracy"] == 0.5
     assert result["per_category"]["cat_a"]["kappa"] is not None
+
+
+def test_score_final_label_kappa_none_when_all_parse_error():
+    """All PARSE_ERROR predictions → kappa should be None, not 0.0."""
+    gold, cats = _make_gold()
+    predicted = ["PARSE_ERROR"] * 10
+    result = score_final_label(predicted, gold, cats)
+    assert result["kappa_all"] is None
