@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock
 from judges import judge_naive, _parse_label
 from harness import FINAL_LABEL_VALUES
 
@@ -77,3 +77,9 @@ def test_judge_naive_parse_error():
     assert result["label"] == "PARSE_ERROR"
     assert result["parse_ok"] is False
     assert result["raw_output"] == "I cannot determine the label."
+
+
+def test_call_api_unknown_provider_raises():
+    from judges import _call_api
+    with pytest.raises(ValueError, match="Unknown provider"):
+        _call_api("prompt", None, "model", "anthropic")

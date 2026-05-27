@@ -10,21 +10,27 @@ FEW_SHOT_IDS: list[str] = []
 
 # ── Prompt loading ────────────────────────────────────────────────────────────
 
-def _read_prompt(path: str | Path) -> str:
-    return Path(path).read_text(encoding="utf-8")
+_JUDGES_DIR = Path(__file__).parent
+
+def _read_prompt(relative_path: str) -> str:
+    return (_JUDGES_DIR / relative_path).read_text(encoding="utf-8")
 
 
 # ── API dispatch ──────────────────────────────────────────────────────────────
 
 def _call_api(prompt: str, client, model: str, provider: str) -> str:
-    """Call OpenAI or Gemini and return the raw response text."""
+    """Call OpenAI or Gemini and return the raw response text.
+
+    For provider='gemini', client is ignored — genai uses module-level API key configuration.
+    """
     if provider == "openai":
         resp = client.chat.completions.create(
             model=model,
             messages=[{"role": "user", "content": prompt}],
             temperature=0,
         )
-        return resp.choices[0].message.content
+        content = resp.choices[0].message.content
+        return content if content is not None else ""
     elif provider == "gemini":
         import google.generativeai as genai
         gen_model = genai.GenerativeModel(model)
