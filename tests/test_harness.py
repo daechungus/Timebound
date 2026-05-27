@@ -67,3 +67,77 @@ def test_canonical_map_covers_all_correctness_collapse_keys():
             f"CORRECTNESS_COLLAPSE key '{key}' is missing from _CANONICAL_MAP — "
             "update _CANONICAL_MAP to keep them in sync"
         )
+
+
+from harness import score_final_label
+
+
+# ── score_final_label ─────────────────────────────────────────────────────────
+
+def _make_gold():
+    """10-row gold list: 4 Accurate, 3 Hallucination, 3 Incomplete."""
+    return (
+        ["Accurate"] * 4 + ["Hallucination"] * 3 + ["Incomplete"] * 3,
+        ["cat_a"] * 4 + ["cat_b"] * 3 + ["cat_a"] * 3,   # categories
+    )
+
+
+def test_score_final_label_perfect():
+    gold, cats = _make_gold()
+    result = score_final_label(gold[:], gold[:], cats)
+    assert result["accuracy_all"] == 1.0
+    assert result["kappa_all"] == 1.0
+    assert result["accuracy_valid"] == 1.0
+    assert result["kappa_valid"] == 1.0
+    assert result["parse_error_count"] == 0
+    assert result["n"] == 10
+
+
+def test_score_final_label_all_wrong():
+    gold, cats = _make_gold()
+    # All wrong: predict Hallucination for everything
+    predicted = ["Hallucination"] * 10
+    result = score_final_label(predicted, gold, cats)
+    assert result["accuracy_all"] == pytest.approx(3 / 10)
+    assert result["parse_error_count"] == 0
+
+
+def test_score_final_label_parse_error_counts_as_wrong():
+    gold, cats = _make_gold()
+    predicted = ["PARSE_ERROR"] * 10
+    result = score_final_label(predicted, gold, cats)
+    assert result["accuracy_all"] == 0.0
+    assert result["parse_error_count"] == 10
+    assert result["parse_error_rate"] == 1.0
+    # valid-only is undefined when no valid predictions — kappa_valid should be None
+    assert result["n_valid"] == 0
+
+
+def test_score_final_label_parse_error_excluded_from_valid():
+    gold, cats = _make_gold()
+    # First 5 correct, last 5 are PARSE_ERROR
+    predicted = gold[:5] + ["PARSE_ERROR"] * 5
+    result = score_final_label(predicted, gold, cats)
+    assert result["accuracy_all"] == pytest.approx(5 / 10)
+    assert result["accuracy_valid"] == 1.0
+    assert result["parse_error_count"] == 5
+    assert result["n_valid"] == 5
+
+
+def test_score_final_label_per_category_kappa_null_when_degenerate():
+    # cat_x has only Accurate gold labels → kappa undefined
+    gold = ["Accurate", "Accurate", "Accurate"]
+    predicted = ["Accurate", "Accurate", "Incomplete"]
+    cats = ["cat_x", "cat_x", "cat_x"]
+    result = score_final_label(predicted, gold, cats)
+    assert result["per_category"]["cat_x"]["kappa"] is None
+    assert result["per_category"]["cat_x"]["accuracy"] == pytest.approx(2 / 3)
+
+
+def test_score_final_label_per_category_normal():
+    gold = ["Accurate", "Hallucination", "Accurate", "Hallucination"]
+    predicted = ["Accurate", "Hallucination", "Hallucination", "Accurate"]
+    cats = ["cat_a", "cat_a", "cat_a", "cat_a"]
+    result = score_final_label(predicted, gold, cats)
+    assert result["per_category"]["cat_a"]["accuracy"] == 0.5
+    assert result["per_category"]["cat_a"]["kappa"] is not None

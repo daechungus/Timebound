@@ -47,3 +47,88 @@ def canonicalize_label(s) -> str:
     if s is None:
         return "PARSE_ERROR"
     return _CANONICAL_MAP.get(str(s).strip().lower(), "PARSE_ERROR")
+
+
+# ── Internal helpers ──────────────────────────────────────────────────────────
+
+def _safe_kappa(predicted: list, gold: list) -> Optional[float]:
+    """Returns Cohen's κ, or None if undefined (e.g. single gold class)."""
+    if len(predicted) < 2:
+        return None
+    if len(set(gold)) < 2:
+        return None
+    try:
+        return cohen_kappa_score(predicted, gold)
+    except ValueError:
+        return None
+
+
+def _per_category_scores(predicted: list, gold: list, categories: list) -> dict:
+    """Compute accuracy and kappa per category. kappa=None for degenerate categories."""
+    by_cat = defaultdict(lambda: {"pred": [], "gold": []})
+    for p, g, c in zip(predicted, gold, categories):
+        by_cat[c]["pred"].append(p)
+        by_cat[c]["gold"].append(g)
+    result = {}
+    for cat, data in by_cat.items():
+        n_cat = len(data["gold"])
+        correct = sum(p == g for p, g in zip(data["pred"], data["gold"]))
+        result[cat] = {
+            "accuracy": correct / n_cat,
+            "kappa": _safe_kappa(data["pred"], data["gold"]),
+            "n": n_cat,
+        }
+    return result
+
+
+# ── Scoring functions ─────────────────────────────────────────────────────────
+
+def score_final_label(predicted: list, gold: list, categories: list) -> dict:
+    """Score 3-way final Label predictions against gold.
+
+    predicted: list of label strings or 'PARSE_ERROR'
+    gold: list of label strings from the Label column (already canonical)
+    categories: list of Question Category strings (same length)
+    """
+    n = len(gold)
+    assert len(predicted) == n == len(categories)
+
+    pred_canon = []
+    for p in predicted:
+        if p == "PARSE_ERROR":
+            pred_canon.append("PARSE_ERROR")
+        else:
+            c = canonicalize_label(p)
+            pred_canon.append(c if c in FINAL_LABEL_VALUES else "PARSE_ERROR")
+
+    parse_errors = sum(p == "PARSE_ERROR" for p in pred_canon)
+    valid_indices = [i for i, p in enumerate(pred_canon) if p != "PARSE_ERROR"]
+    n_valid = len(valid_indices)
+
+    # all: PARSE_ERROR counts as wrong
+    accuracy_all = sum(p == g for p, g in zip(pred_canon, gold)) / n
+    kappa_all = _safe_kappa(pred_canon, gold)
+
+    # valid only
+    if n_valid == 0:
+        accuracy_valid = None
+        kappa_valid = None
+    else:
+        pred_valid = [pred_canon[i] for i in valid_indices]
+        gold_valid = [gold[i] for i in valid_indices]
+        accuracy_valid = sum(p == g for p, g in zip(pred_valid, gold_valid)) / n_valid
+        kappa_valid = _safe_kappa(pred_valid, gold_valid)
+
+    per_category = _per_category_scores(pred_canon, gold, categories)
+
+    return {
+        "accuracy_all": accuracy_all,
+        "kappa_all": kappa_all,
+        "accuracy_valid": accuracy_valid,
+        "kappa_valid": kappa_valid,
+        "parse_error_count": parse_errors,
+        "parse_error_rate": parse_errors / n,
+        "n": n,
+        "n_valid": n_valid,
+        "per_category": per_category,
+    }
